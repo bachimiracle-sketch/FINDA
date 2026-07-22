@@ -1,0 +1,30 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Devices — FINDA{% endblock %}
+{% block page_content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Devices <span class="page-title-count">{{ total }} total</span></h1>
+    </div>
+    <button type="button" class="btn btn-primary" title="Enrollment flow is agent-side, see ARCHITECTURE.md §6" disabled style="opacity:.6;cursor:not-allowed;">+ Enroll device</button>
+</div>
+
+<div class="filter-bar">
+    <input
+        class="search-input" type="search" name="q" placeholder="Search hostname..." value="{{ q }}"
+        hx-get="/dashboard/devices/table" hx-trigger="keyup changed delay:400ms" hx-target="#devices-table-region"
+        hx-include="[name='status']" hx-push-url="/dashboard/devices">
+    <span class="filter-divider"></span>
+    <button type="button" class="filter-tab {{ 'active-neutral' if status == 'all' }}"
+        hx-get="/dashboard/devices/table?status=all" hx-target="#devices-table-region" hx-include="[name='q']" hx-push-url="/dashboard/devices">All</button>
+    <button type="button" class="filter-tab" style="background:#dcfce7;color:#15803d;{{ 'box-shadow:0 0 0 2px #15803d;' if status == 'compliant' }}"
+        hx-get="/dashboard/devices/table?status=compliant" hx-target="#devices-table-region" hx-include="[name='q']" hx-push-url="/dashboard/devices">Compliant</button>
+    <button type="button" class="filter-tab" style="background:#fee2e2;color:#b91c1c;{{ 'box-shadow:0 0 0 2px #b91c1c;' if status == 'noncompliant' }}"
+        hx-get="/dashboard/devices/table?status=noncompliant" hx-target="#devices-table-region" hx-include="[name='q']" hx-push-url="/dashboard/devices">Non-compliant</button>
+    <button type="button" class="filter-tab {{ 'active-neutral' if status == 'offline' }}"
+        hx-get="/dashboard/devices/table?status=offline" hx-target="#devices-table-region" hx-include="[name='q']" hx-push-url="/dashboard/devices">Offline</button>
+</div>
+
+<div id="devices-table-region">
+{% include "dashboard/_partials/devices_table.html" %}
+</div>
+{% endblock %}

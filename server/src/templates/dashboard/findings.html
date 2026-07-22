@@ -1,0 +1,35 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Findings — FINDA{% endblock %}
+{% block page_content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Findings <span class="page-title-count">{{ total }} {{ state.lower() }}</span></h1>
+    </div>
+    <span class="kpi-sub">Sorted by SLA remaining</span>
+</div>
+
+<div class="filter-bar">
+    <input
+        class="search-input" type="search" name="q" placeholder="Search CVE, finding..." value="{{ q }}"
+        hx-get="/dashboard/findings/table" hx-trigger="keyup changed delay:400ms" hx-target="#findings-table-region"
+        hx-include="[name='severity'],[name='state']" hx-push-url="/dashboard/findings">
+    <span class="filter-divider"></span>
+    {% for sev, tone in (('CRITICAL','critical'), ('HIGH','high'), ('MEDIUM','medium'), ('LOW','low')) %}
+    <button type="button" class="filter-tab tone-{{ tone }} {{ '' if severity == sev else 'inactive' }}"
+        hx-get="/dashboard/findings/table?severity={{ '' if severity == sev else sev }}" hx-target="#findings-table-region"
+        hx-include="[name='q'],[name='state']" hx-push-url="/dashboard/findings">
+        {{ sev.title() }} {{ open_by_severity.get(sev, 0) }}
+    </button>
+    {% endfor %}
+    <span class="filter-divider"></span>
+    {% for st, label in (('OPEN','Open'), ('RESOLVED','Resolved'), ('IGNORED','Suppressed')) %}
+    <button type="button" class="filter-tab {{ 'active-neutral' if state == st }}"
+        hx-get="/dashboard/findings/table?state={{ st }}" hx-target="#findings-table-region"
+        hx-include="[name='q'],[name='severity']" hx-push-url="/dashboard/findings">{{ label }}</button>
+    {% endfor %}
+</div>
+
+<div id="findings-table-region">
+{% include "dashboard/_partials/findings_table.html" %}
+</div>
+{% endblock %}

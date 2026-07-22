@@ -61,6 +61,14 @@ select = ["E", "F", "I", "UP", "B"]
 # dependency-injection pattern, not the mutable-default-arg bug B008 flags.
 ignore = ["B008"]
 
+[tool.ruff.lint.per-file-ignores]
+# Tabular seed-data literals (device/finding/job specs) are more readable
+# wide than wrapped — everything else about the file is still linted.
+"server/scripts/seed_demo_data.py" = ["E501"]
+# CSS rule literals (selector, declaration) are more readable wide than
+# wrapped — everything else about the file is still linted.
+"server/scripts/generate_css.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.12"
 ignore_missing_imports = true

@@ -7,8 +7,9 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler as default_http_exception_handler
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -21,7 +22,18 @@ from src.db.session import async_session_factory
 from src.middleware.request_logging import RequestLoggingMiddleware
 from src.middleware.security_headers import SecurityHeadersMiddleware
 from src.middleware.tenant_context import TenantContextMiddleware
-from src.routes import agents, auth, compliance, findings, health, jobs, policies, scans, tenants
+from src.routes import (
+    agents,
+    auth,
+    compliance,
+    dashboard,
+    findings,
+    health,
+    jobs,
+    policies,
+    scans,
+    tenants,
+)
 from src.services.auth_service import ensure_default_admin
 from src.templating import templates
 
@@ -49,6 +61,19 @@ def create_app() -> FastAPI:
     # handler type — a known, harmless mismatch between the two libraries' stubs.
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
 
+    async def _http_exception_handler(request: Request, exc: HTTPException) -> Response:
+        # get_current_scope (src/security.py) raises a plain 401 for any
+        # missing/invalid session — correct for the JSON API, but a raw
+        # 401 body is bad UX for a browser navigating to a dashboard page.
+        # Redirect those specifically; every other status/route keeps
+        # FastAPI's normal JSON error response untouched.
+        if exc.status_code == 401 and "text/html" in request.headers.get("accept", ""):
+            return RedirectResponse(url="/auth/login", status_code=303)
+        return await default_http_exception_handler(request, exc)
+
+    # Same narrower-signature/Starlette-stub mismatch as the slowapi handler above.
+    app.add_exception_handler(HTTPException, _http_exception_handler)  # type: ignore[arg-type]
+
     # Middleware executes bottom-to-top; CORS added last so it wraps everything.
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
@@ -72,6 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(scans.router)
     app.include_router(findings.router)
+    app.include_router(dashboard.router)
     app.include_router(tenants.router)
     app.include_router(compliance.router)
 

@@ -1,0 +1,41 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Policies — FINDA{% endblock %}
+{% block page_content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Policies <span class="page-title-count">{{ policies | length }}</span></h1>
+    </div>
+    <button type="button" class="btn btn-primary" title="Policy creation wizard is a separate slice" disabled style="opacity:.6;cursor:not-allowed;">+ Create policy</button>
+</div>
+
+<div class="card" style="overflow:hidden;">
+{% if policies %}
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Name</th><th>Scope</th><th>Rules</th><th>Status</th><th>Created</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for p in policies %}
+        <tr>
+            <td>
+                <div style="font-weight:600;">{{ p.name }}</div>
+                {% if p.description %}<div class="kpi-sub" style="margin-top:.125rem;">{{ p.description }}</div>{% endif %}
+            </td>
+            <td>{{ p.scope.value.title() }}</td>
+            <td>{{ p.rules | length }} rule{{ 's' if p.rules | length != 1 }}</td>
+            <td>
+                {% if p.status.value == 'ACTIVE' %}<span class="pill pill-compliant">Active</span>
+                {% else %}<span class="pill pill-offline">Disabled</span>{% endif %}
+            </td>
+            <td class="kpi-sub" style="margin:0;">{{ p.created_at | relative_time }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <div class="empty-state">No policies yet.</div>
+{% endif %}
+</div>
+{% endblock %}

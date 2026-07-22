@@ -1,0 +1,46 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Jobs — FINDA{% endblock %}
+{% block page_content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Jobs <span class="page-title-count">{{ total }} total</span></h1>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <a href="/dashboard/jobs" class="filter-tab {{ 'active-neutral' if not status }}">All</a>
+    {% for st, label in (('PENDING','Pending'), ('CLAIMED','Claimed'), ('RUNNING','Running'), ('PENDING_REBOOT','Pending reboot'), ('SUCCESS','Success'), ('FAILED','Failed')) %}
+    <a href="/dashboard/jobs?status={{ st }}" class="filter-tab {{ 'active-neutral' if status == st }}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+<div class="card">
+{% if jobs %}
+    {% for job in jobs %}
+    {% set d = devices_by_id.get(job.device_id) %}
+    <div class="job-row">
+        <div class="job-row-label">
+            {% if job.status.value == 'RUNNING' %}<span class="status-dot status-dot-live"></span>
+            {% elif job.status.value == 'SUCCESS' %}<span style="color:#16a34a;">&#10003;</span>
+            {% else %}<span class="status-dot status-dot-idle"></span>{% endif %}
+            <span>{{ job.type.value.title() }} &mdash; <span class="table-id">{{ d.hostname if d else job.device_id }}</span></span>
+            {% if job.last_message %}<span class="kpi-sub" style="margin:0;">&mdash; {{ job.last_message }}</span>{% endif %}
+        </div>
+        <div style="display:flex;align-items:center;gap:.75rem;">
+            <span class="kpi-sub" style="margin:0;">{{ job.created_at | relative_time }}</span>
+            {% if job.status.value == 'RUNNING' %}<span class="pill pill-running">Running</span>
+            {% elif job.status.value == 'SUCCESS' %}<span class="pill pill-success">Success</span>
+            {% elif job.status.value == 'FAILED' %}<span class="pill pill-failed">Failed</span>
+            {% elif job.status.value == 'PENDING_REBOOT' %}<span class="pill pill-pending">Pending reboot</span>
+            {% else %}<span class="pill pill-pending">{{ job.status.value.title() }}</span>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="empty-state">No jobs match this filter.</div>
+{% endif %}
+</div>
+<div class="list-footer">
+    <span>Showing {{ shown }} of {{ total }}</span>
+</div>
+{% endblock %}

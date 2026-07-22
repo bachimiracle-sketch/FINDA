@@ -1,0 +1,41 @@
+<input type="hidden" name="q" value="{{ q }}">
+<input type="hidden" name="severity" value="{{ severity }}">
+<input type="hidden" name="state" value="{{ state }}">
+<div class="card" style="overflow:hidden;">
+{% if findings %}
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Finding</th><th>Device</th><th>Severity</th><th>CVSS</th><th>SLA</th><th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for f in findings %}
+        {% set d = devices_by_id.get(f.device_id) %}
+        <tr class="{{ 'row-urgent' if f.sla_due_at | sla_urgent and state == 'OPEN' }}">
+            <td>{{ f.cve ~ ' — ' if f.cve }}{{ f.title }}</td>
+            <td class="table-id">{{ d.hostname if d else f.device_id }}</td>
+            <td><span class="badge badge-{{ f.severity.value.lower() }}">{{ f.severity.value.title() }}</span></td>
+            <td>{{ f.cvss if f.cvss is not none else '—' }}</td>
+            <td class="{{ 'sla-urgent' if f.sla_due_at | sla_urgent and state == 'OPEN' }}">
+                {{ (f.sla_due_at | sla_text) if state == 'OPEN' else '—' }}
+            </td>
+            <td style="text-align:right;">
+                <a href="/dashboard/devices?q={{ (d.hostname if d else '') | urlencode }}" class="row-link">Review &rarr;</a>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <div class="empty-state">No findings match this filter.</div>
+{% endif %}
+</div>
+<div class="list-footer">
+    <span>Showing {{ shown }} of {{ total }} {{ state.lower() }} findings</span>
+    {% if has_more %}
+    <span class="load-more-link"
+        hx-get="/dashboard/findings/table?q={{ q | urlencode }}&severity={{ severity }}&state={{ state }}&limit={{ next_limit }}"
+        hx-target="#findings-table-region" hx-swap="innerHTML">Load more</span>
+    {% endif %}
+</div>

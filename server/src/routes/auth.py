@@ -6,7 +6,8 @@ router instead (ARCHITECTURE.md §5/§10).
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,8 +15,20 @@ from src.config import get_settings
 from src.db.session import get_db_session
 from src.security import UserScope, get_current_scope
 from src.services import auth_service, token_service
+from src.templating import templates
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.get("/login", response_class=HTMLResponse, include_in_schema=False)
+async def login_page(request: Request) -> HTMLResponse:
+    """GET /auth/login — the only server-rendered page outside /dashboard/*.
+    A minimal form driving the JSON POST /auth/login below via fetch()
+    (static/js/login.js; CSP has no 'unsafe-inline' for scripts, so no
+    inline script). Not part of the
+    mockups; added so the dashboard slice is actually reachable from a
+    browser instead of only via curl + a manually-carried cookie."""
+    return templates.TemplateResponse(request, "auth/login.html")
 
 
 class LoginRequest(BaseModel):

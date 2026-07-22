@@ -1,0 +1,43 @@
+<input type="hidden" name="q" value="{{ q }}">
+<input type="hidden" name="status" value="{{ status }}">
+<div class="card" style="overflow:hidden;">
+{% if rows %}
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Hostname</th><th>OS</th><th>Status</th><th>Findings</th><th>Last check-in</th><th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in rows %}
+        {% set d = row.device %}
+        <tr>
+            <td class="table-id">{{ d.hostname }}</td>
+            <td>{{ d.os_version or '—' }}</td>
+            <td>
+                {% if row.status_key == 'compliant' %}<span class="pill pill-compliant">Compliant</span>
+                {% elif row.status_key == 'noncompliant' %}<span class="pill pill-noncompliant">Non-compliant</span>
+                {% elif row.status_key == 'pending_reboot' %}<span class="pill pill-pending">Pending reboot</span>
+                {% else %}<span class="pill pill-offline">Offline</span>{% endif %}
+            </td>
+            <td>{{ row.open_findings if row.open_findings else '—' }}</td>
+            <td>{{ d.last_seen_at | relative_time }}</td>
+            <td style="text-align:right;">
+                <a href="/dashboard/findings?q={{ d.hostname | urlencode }}" class="row-link">View &rarr;</a>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <div class="empty-state">No devices match this filter.</div>
+{% endif %}
+</div>
+<div class="list-footer">
+    <span>Showing {{ shown }} of {{ total }}{% if status != 'all' %} ({{ status }}){% endif %}</span>
+    {% if has_more %}
+    <span class="load-more-link"
+        hx-get="/dashboard/devices/table?q={{ q | urlencode }}&status={{ status }}&limit={{ next_limit }}"
+        hx-target="#devices-table-region" hx-swap="innerHTML">Load more</span>
+    {% endif %}
+</div>

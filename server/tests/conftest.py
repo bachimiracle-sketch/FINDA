@@ -50,8 +50,8 @@ async def db_session() -> AsyncSession:
 @pytest.fixture
 async def tenant_cleanup(db_session: AsyncSession):
     """Tests append tenant_id after creating a tenant; cascade delete (see
-    ondelete='CASCADE' on the FK columns) takes users/devices/etc. with it,
-    so tests don't need per-table teardown."""
+    ondelete='CASCADE' on the FK columns) takes users/devices/jobs/policies/
+    findings/etc. with it, so tests don't need per-table teardown."""
     created_tenant_ids: list = []
     yield created_tenant_ids
     for tenant_id in created_tenant_ids:
@@ -66,7 +66,7 @@ def tenant_factory(db_session: AsyncSession, tenant_cleanup: list):
     """Bare tenant creation — the building block user_factory/device_factory
     use, exposed directly so tests can attach a user AND a device to the
     SAME tenant (needed for anything that requires an admin and a device to
-    be co-tenant)."""
+    be co-tenant, e.g. creating/claiming a job)."""
 
     async def _make(name: str | None = None) -> Tenant:
         tenant = await tenant_repository.create(

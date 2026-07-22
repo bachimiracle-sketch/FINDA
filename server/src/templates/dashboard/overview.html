@@ -1,0 +1,92 @@
+{% extends "dashboard/_layout.html" %}
+{% block title %}Overview — FINDA{% endblock %}
+{% block page_content %}
+<div class="page-header">
+    <h1 class="page-title">Fleet overview</h1>
+    <span class="kpi-sub">Updated just now</span>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4" style="margin-bottom:2rem;">
+    <div class="card kpi-card">
+        <div class="kpi-label">Devices online</div>
+        <div class="kpi-value">{{ devices_online }} <span style="font-size:1.125rem;font-weight:400;color:#94a3b8;">/ {{ devices_total }}</span></div>
+        <div class="kpi-sub">{{ devices_offline_24h }} offline &gt; 24h</div>
+    </div>
+    <div class="card kpi-card accent-positive">
+        <div class="kpi-label">Compliance rate</div>
+        <div class="kpi-value positive">{{ compliance_rate }}%</div>
+        <div class="kpi-sub">{{ compliant_count }} of {{ devices_total }} devices compliant</div>
+    </div>
+    <div class="card kpi-card">
+        <div class="kpi-label">Open findings by severity</div>
+        <div class="severity-bar" style="margin-top:0.5rem;">
+            <span class="seg-critical" style="width:{{ severity_pct.CRITICAL }}%"></span>
+            <span class="seg-high" style="width:{{ severity_pct.HIGH }}%"></span>
+            <span class="seg-medium" style="width:{{ severity_pct.MEDIUM }}%"></span>
+            <span class="seg-low" style="width:{{ severity_pct.LOW }}%"></span>
+        </div>
+        <div class="kpi-sub" style="font-size:0.875rem;">
+            <span style="color:#b91c1c;font-weight:600;">{{ open_by_severity.get('CRITICAL', 0) }}</span> crit
+            <span style="color:#92400e;font-weight:600;margin-left:.5rem;">{{ open_by_severity.get('HIGH', 0) }}</span> high
+            <span style="color:#44403c;font-weight:600;margin-left:.5rem;">{{ open_by_severity.get('MEDIUM', 0) }}</span> med
+            <span style="color:#3730a3;font-weight:600;margin-left:.5rem;">{{ open_by_severity.get('LOW', 0) }}</span> low
+        </div>
+    </div>
+    <div class="card kpi-card accent-live">
+        <div class="kpi-label">Jobs in progress</div>
+        <div class="kpi-value">{{ jobs_in_progress_total }}</div>
+        <div class="kpi-sub">
+            {% for job_type, count in in_progress_by_type.items() %}{{ count }} {{ job_type.value.lower() }}{% if not loop.last %} &middot; {% endif %}{% else %}none running{% endfor %}
+        </div>
+    </div>
+</div>
+
+<h2 style="font-size:1.125rem;font-weight:700;margin-bottom:1rem;">Open findings requiring action</h2>
+<div class="card" style="margin-bottom:2rem;overflow:hidden;">
+    {% if top_findings %}
+    <table class="data-table">
+        <thead>
+        <tr>
+            <th>Device</th><th>Finding</th><th>Severity</th><th>SLA</th><th></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for f in top_findings %}
+        <tr>
+            <td class="table-id">{{ devices_by_id.get(f.device_id).hostname if devices_by_id.get(f.device_id) else f.device_id }}</td>
+            <td>{{ f.cve ~ ', ' if f.cve }}{{ f.title }}</td>
+            <td><span class="badge badge-{{ f.severity.value.lower() }}">{{ f.severity.value.title() }}</span></td>
+            <td class="{{ 'sla-urgent' if f.sla_due_at | sla_urgent else '' }}">{{ f.sla_due_at | sla_text }}</td>
+            <td style="text-align:right;"><a href="/dashboard/findings?q={{ (f.cve or f.title) | urlencode }}" class="row-link">Review &rarr;</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">No open findings requiring action.</div>
+    {% endif %}
+</div>
+
+<h2 style="font-size:1.125rem;font-weight:700;margin-bottom:1rem;">Recent jobs</h2>
+<div class="card">
+    {% if recent_jobs %}
+    {% for job in recent_jobs %}
+    <div class="job-row">
+        <div class="job-row-label">
+            {% if job.status.value == 'RUNNING' %}<span class="status-dot status-dot-live"></span>
+            {% elif job.status.value == 'SUCCESS' %}<span style="color:#16a34a;">&#10003;</span>
+            {% else %}<span class="status-dot status-dot-idle"></span>{% endif %}
+            <span>{{ job.type.value.title() }} &mdash; <span class="table-id">{{ devices_by_id.get(job.device_id).hostname if devices_by_id.get(job.device_id) else job.device_id }}</span></span>
+        </div>
+        {% if job.status.value == 'RUNNING' %}<span class="pill pill-running">Running</span>
+        {% elif job.status.value == 'SUCCESS' %}<span class="pill pill-success">Success</span>
+        {% elif job.status.value == 'FAILED' %}<span class="pill pill-failed">Failed</span>
+        {% elif job.status.value == 'PENDING_REBOOT' %}<span class="pill pill-pending">Pending reboot</span>
+        {% else %}<span class="pill pill-pending">{{ job.status.value.title() }}</span>{% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">No jobs yet.</div>
+    {% endif %}
+</div>
+{% endblock %}
