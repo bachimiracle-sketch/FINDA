@@ -14,11 +14,18 @@ class Settings(BaseSettings):
 
     # Required — no defaults. Missing any of these fails startup.
     database_url: str = Field(...)
+    jwt_secret_key: str = Field(...)
+    provisioning_signing_key: str = Field(...)
+    admin_password: str = Field(...)
 
     # Required — explicit allowlist, never a wildcard (v1's CORS misconfig).
     cors_allowed_origins: list[str] = Field(...)
 
+    admin_username: str = "admin"
     environment: str = "development"
+
+    jwt_access_token_ttl_minutes: int = 15
+    jwt_refresh_token_ttl_days: int = 7
 
 
 @lru_cache

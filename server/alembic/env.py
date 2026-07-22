@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 # when the app itself runs.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import src.models  # noqa: E402,F401  — imports register model classes onto Base.metadata
 from src.config import get_settings  # noqa: E402
 from src.db.base import Base  # noqa: E402
 
