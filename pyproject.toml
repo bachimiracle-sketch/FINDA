@@ -1,0 +1,63 @@
+[project]
+name = "avpcm-zt"
+version = "0.1.0"
+description = "AVPCM-ZT v2 — Automated Vulnerability Patch Compliance Management for Zero Trust"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.12",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+]
+# Kept separate from the main `dependencies` list on purpose — the agent
+# deploys standalone onto endpoints and must stay near-stdlib. It never
+# depends on the server's stack (FastAPI/SQLAlchemy/etc). pywin32 is added
+# by the Windows Service wrapper's own install step, not here, since it's
+# platform-specific — see ARCHITECTURE.md §2/§6.
+agent = [
+    "requests>=2.32",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+# The async engine/session factory (src/db/session.py) are module-level
+# singletons, matching how they run in production. pytest-asyncio's default
+# is a new event loop per test function, which pulls pooled asyncpg
+# connections across event-loop boundaries and raises "another operation is
+# in progress". Pinning both fixtures and tests to one session-scoped loop
+# keeps the engine's connections valid for the whole test run.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["server/tests", "agent/tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Alembic autogenerates these — not hand-edited, don't hold them to the
+# same style rules as authored code.
+extend-exclude = ["server/alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+# B008: FastAPI's `Depends(...)` in a default argument is the idiomatic
+# dependency-injection pattern, not the mutable-default-arg bug B008 flags.
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

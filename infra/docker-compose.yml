@@ -1,0 +1,45 @@
+# Explicit project name — Compose otherwise defaults the project name to the
+# directory containing this file ("infra"), which collides with the v1
+# reference repo's own infra/docker-compose.yml (same default project name,
+# same default service/volume names). That collision once caused this file
+# to recreate the v1 project's live `avpcm_postgres` container out from
+# under it. Never remove this without also checking for that.
+name: avpcm-zt-v2
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: avpcm
+      POSTGRES_PASSWORD: avpcm
+      POSTGRES_DB: avpcm
+    ports:
+      # Host port 5433, not 5432 — keeps this reachable alongside a
+      # locally-running v1 Postgres (which uses 5432) without a port clash.
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avpcm -d avpcm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.server
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://avpcm:avpcm@postgres:5432/avpcm
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

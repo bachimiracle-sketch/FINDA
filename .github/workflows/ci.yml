@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: avpcm
+          POSTGRES_PASSWORD: avpcm
+          POSTGRES_DB: avpcm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U avpcm -d avpcm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://avpcm:avpcm@localhost:5432/avpcm
+      JWT_SECRET_KEY: ci-test-secret-key
+      PROVISIONING_SIGNING_KEY: ci-test-signing-key
+      ADMIN_PASSWORD: ci-test-admin-password
+      CORS_ALLOWED_ORIGINS: '["http://localhost:3000"]'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --dev --group agent
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Type check (mypy)
+        run: uv run mypy server/src agent
+
+      - name: Run Alembic migrations against a throwaway Postgres
+        run: uv run alembic upgrade head
+
+      - name: Run tests
+        run: uv run pytest -v
