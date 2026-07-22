@@ -21,7 +21,7 @@ from src.db.session import async_session_factory
 from src.middleware.request_logging import RequestLoggingMiddleware
 from src.middleware.security_headers import SecurityHeadersMiddleware
 from src.middleware.tenant_context import TenantContextMiddleware
-from src.routes import agents, auth, compliance, health, tenants
+from src.routes import agents, auth, compliance, findings, health, jobs, policies, scans, tenants
 from src.services.auth_service import ensure_default_admin
 from src.templating import templates
 
@@ -68,6 +68,10 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(agents.router)
+    app.include_router(policies.router)
+    app.include_router(jobs.router)
+    app.include_router(scans.router)
+    app.include_router(findings.router)
     app.include_router(tenants.router)
     app.include_router(compliance.router)
 

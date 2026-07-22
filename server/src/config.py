@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     jwt_access_token_ttl_minutes: int = 15
     jwt_refresh_token_ttl_days: int = 7
 
+    # Two-tier agent cadence, per ARCHITECTURE.md §6.
+    agent_heartbeat_interval_seconds: int = 600
+    agent_full_scan_interval_seconds: int = 3600
+    agent_offline_after_missed_heartbeats: int = 2
+    agent_offline_suspected_after_missed_heartbeats: int = 6
+
+    # Retention policy, per ARCHITECTURE.md §11.
+    routine_result_retention_days: int = 7
+
 
 @lru_cache
 def get_settings() -> Settings:
